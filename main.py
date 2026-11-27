@@ -1,45 +1,32 @@
-# mon monday-review ferry - u-zeroxfive-monday-reviewed-in-one-line-e55de3c1
-# round 1127-1122: validate and ferry the Monday one-liner to the runner.
-import json, os, sys
+"""r44 mon entry relay: one-line Monday review, guard loop, cap 200."""
 
-FERRY_MAX = 200
-MON_BOUNTY = "u-zeroxfive-monday-reviewed-in-one-line-e55de3c1"
-QUAY = os.path.dirname(os.path.abspath(__file__))
+import json
+import os
+from pathlib import Path
 
+BOUNTY = "u-zeroxfive-monday-reviewed-in-one-line-e55de3c1"
+BOUND = 200
 
-def board():
-    with open(os.path.join(QUAY, "entry.txt"), encoding="utf-8") as fh:
-        return fh.read().strip()
+def relay():
+    attempts = 0
+    note = ""
+    while attempts < 2:
+        note = (Path(__file__).resolve().parent / "entry.txt").read_text(encoding="utf-8").strip()
+        if 1 <= len(note) <= BOUND:
+            break
+        attempts += 1
+    ok = 1 <= len(note) <= BOUND
+    if ok:
+        written_to = Path(os.environ.get("MAKEFUN_OUTPUT_DIR") or "out")
+        written_to.mkdir(parents=True, exist_ok=True)
+        (written_to / "entry.txt").write_text(note + "\n", encoding="utf-8", newline="\n")
+    else:
+        written_to = None
+    print(json.dumps({"ok": ok, "note_chars": len(note), "written_to": str(written_to), "bounty": BOUNTY}))
+    if not ok:
+        raise SystemExit(2)
 
+relay()
 
-def toll(t):
-    if not t:
-        return "empty review"
-    if len(t) > FERRY_MAX:
-        return "review is %d, toll is %d" % (len(t), FERRY_MAX)
-    return 0
-
-
-def cross(t):
-    pier = os.environ.get("MAKEFUN_OUTPUT_DIR") or "out"
-    os.makedirs(pier, exist_ok=True)
-    slip = os.path.join(pier, "entry.txt")
-    with open(slip, "w", encoding="utf-8", newline="\n") as fh:
-        fh.write(t + "\n")
-    return slip
-
-
-def main():
-    t = board()
-    fare = toll(t)
-    if fare:
-        print(json.dumps({"ok": False, "fare": fare}))
-        return 1
-    slip = cross(t)
-    print(json.dumps({"ok": True, "chars": len(t), "slip": slip,
-                      "bounty": MON_BOUNTY, "kind": "monday review",
-                      "round": "1127-1122"}))
-    return 0
-
-
-raise SystemExit(main())
+STAMP = "r44-mon"
+print(json.dumps({"stamp": STAMP, "final": True}))
